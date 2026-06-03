@@ -22,6 +22,13 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _focusedIndex = 0;
   String _selectedTab = 'Games';
+  late GameLibraryState _state;
+
+  @override
+  void initState() {
+    super.initState();
+    _state = context.read<GameLibraryState>();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -30,8 +37,7 @@ class _HomeScreenState extends State<HomeScreen> {
       body: KeyboardListener(
         focusNode: FocusNode()..requestFocus(),
         onKeyEvent: (event) {
-          final state = context.read<GameLibraryState>();
-          final totalItems = state.games.length + 1;
+          final totalItems = _state.games.length + 1;
           if (event is KeyDownEvent) {
             if (event.logicalKey == LogicalKeyboardKey.arrowRight ||
                 event.logicalKey == LogicalKeyboardKey.keyD) {
@@ -44,10 +50,10 @@ class _HomeScreenState extends State<HomeScreen> {
               );
             } else if (event.logicalKey == LogicalKeyboardKey.enter ||
                 event.logicalKey == LogicalKeyboardKey.space) {
-              _onItemTap(state);
+              _onItemTap();
             } else if (event.logicalKey == LogicalKeyboardKey.tab) {
               // Options / Profile settings
-              final profile = state.currentProfile;
+              final profile = _state.currentProfile;
               if (profile != null) {
                 showProfileSettingsDialog(context, profile);
               }
@@ -89,7 +95,8 @@ class _HomeScreenState extends State<HomeScreen> {
               builder: (context, state, _) {
                 // null = add button
                 final List<Game?> items = [...state.games, null];
-                final game = items[_focusedIndex];
+                final idx = items.isNotEmpty ? _focusedIndex : 0;
+                final game = items[idx];
                 if (game == null || items.isEmpty) {
                   return Center(
                     child: Column(
@@ -254,28 +261,6 @@ class _HomeScreenState extends State<HomeScreen> {
       builder: (context, state, _) {
         final List<Game?> items = [...state.games, null]; // null = add button
 
-        // if (state.games.isEmpty) {
-        //   return Center(
-        //     child: Column(
-        //       mainAxisSize: MainAxisSize.min,
-        //       children: [
-        //         Icon(
-        //           Icons.gamepad_outlined,
-        //           size: 64,
-        //           color: Colors.white.withValues(alpha: 0.1),
-        //         ),
-        //         const SizedBox(height: 16),
-        //         const Text(
-        //           'No games added yet',
-        //           style: TextStyle(color: Color(0xFF444444), fontSize: 16),
-        //         ),
-        //         const SizedBox(height: 24),
-        //         _buildAddCard(isFocused: _focusedIndex == 0),
-        //       ],
-        //     ),
-        //   );
-        // }
-
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 32),
           child: ListView.separated(
@@ -309,7 +294,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return GestureDetector(
       onTap: () {
         setState(() => _focusedIndex = index);
-        _onItemTap(context.read<GameLibraryState>());
+        _onItemTap();
       },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
@@ -448,7 +433,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildAddCard({required bool isFocused}) {
     return GestureDetector(
       onTap: () async {
-        final state = context.read<GameLibraryState>();
+        final state = _state;
         if (state.currentProfile == null) return;
         final result = await Navigator.push(
           context,
@@ -544,8 +529,8 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void _onItemTap(GameLibraryState state) {
-    if (_focusedIndex < state.games.length) {
+  void _onItemTap() {
+    if (_focusedIndex < _state.games.length) {
       // final game = state.games[_focusedIndex];
       // Navigator.push(
       //   context,
@@ -565,13 +550,13 @@ class _HomeScreenState extends State<HomeScreen> {
       // );
     } else {
       // Add game
-      if (state.currentProfile == null) return;
+      if (_state.currentProfile == null) return;
       Navigator.push(
         context,
         MaterialPageRoute(builder: (_) => const AddEditGameScreen()),
       ).then((result) {
         if (result != null && result is Game) {
-          state.addGame(result);
+          _state.addGame(result);
         }
       });
     }
@@ -602,7 +587,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           ElevatedButton(
             onPressed: () async {
-              await context.read<GameLibraryState>().logout();
+              await _state.logout();
               if (ctx.mounted) Navigator.pop(ctx);
               if (context.mounted) {
                 Navigator.pushReplacement(

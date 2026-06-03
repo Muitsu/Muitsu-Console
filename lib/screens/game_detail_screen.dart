@@ -103,17 +103,18 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
         focusNode: FocusNode()..requestFocus(),
         onKeyEvent: (event) {
           if (event is KeyDownEvent) {
-            if (event.logicalKey == LogicalKeyboardKey.escape) {
-              Navigator.pop(context);
-            } else if (event.logicalKey == LogicalKeyboardKey.enter ||
-                event.logicalKey == LogicalKeyboardKey.space) {
-              _launchGame();
-            } else if (event.logicalKey == LogicalKeyboardKey.tab) {
-              _editGame();
-            } else if (event.logicalKey == LogicalKeyboardKey.delete ||
-                event.logicalKey == LogicalKeyboardKey.keyX) {
-              _deleteGame();
-            }
+            // if (event.logicalKey == LogicalKeyboardKey.escape) {
+            //   Navigator.pop(context);
+            // } else
+            // if (event.logicalKey == LogicalKeyboardKey.enter ||
+            //     event.logicalKey == LogicalKeyboardKey.space) {
+            //   _launchGame();
+            // } else if (event.logicalKey == LogicalKeyboardKey.tab) {
+            //   _editGame();
+            // } else if (event.logicalKey == LogicalKeyboardKey.delete ||
+            //     event.logicalKey == LogicalKeyboardKey.keyX) {
+            //   _deleteGame();
+            // }
           }
         },
         child: Stack(
