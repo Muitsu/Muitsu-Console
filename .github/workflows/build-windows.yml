@@ -1,0 +1,98 @@
+name: Build Flutter Windows App
+
+on:
+  workflow_dispatch:
+
+jobs:
+  version-and-tag:
+    name: 📌 Update Version & Tag
+    runs-on: ubuntu-latest
+
+    outputs:
+      tag: ${{ steps.version.outputs.TAG }}
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup Git
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+
+      - name: Increment pubspec version
+        id: version
+        run: |
+          current=$(grep '^version:' pubspec.yaml | awk '{print $2}')
+
+          version=${current%%+*}
+          build=${current##*+}
+
+          IFS='.' read -r major minor patch <<< "$version"
+
+          patch=$((patch + 1))
+          build=$((build + 1))
+
+          new_version="$major.$minor.$patch+$build"
+
+          sed -i "s/^version:.*/version: $new_version/" pubspec.yaml
+
+          echo "Updated version: $new_version"
+
+          echo "TAG=v$major.$minor.$patch" >> $GITHUB_OUTPUT
+
+      - name: Commit Version Change
+        run: |
+          git add pubspec.yaml
+          git commit -m "chore: bump version"
+          git push
+
+      - name: Create Git Tag
+        run: |
+          git tag ${{ steps.version.outputs.TAG }}
+          git push origin ${{ steps.version.outputs.TAG }}
+
+  build-windows:
+    name: 🪟 Build Windows
+    runs-on: windows-latest
+    needs: version-and-tag
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.32.8"
+
+      - name: Flutter Pub Get
+        run: flutter pub get
+
+      - name: Enable Windows Desktop
+        run: flutter config --enable-windows-desktop
+
+      - name: Build Windows Release
+        run: flutter build windows --release
+
+      - name: Zip Windows Build
+        shell: pwsh
+        run: |
+          Compress-Archive `
+            -Path build/windows/x64/runner/Release/* `
+            -DestinationPath windows-release.zip
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-release
+          path: windows-release.zip
+
+      - name: Upload To GitHub Release
+        uses: svenstaro/upload-release-action@v2
+        with:
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          file: windows-release.zip
+          tag: ${{ needs.version-and-tag.outputs.tag }}
+          overwrite: true
+          body: Release ${{ needs.version-and-tag.outputs.tag }}
